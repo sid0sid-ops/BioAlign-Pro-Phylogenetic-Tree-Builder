@@ -18,8 +18,13 @@ function escapeLabel(label: string): string {
  * (formatted to `decimals`, default 5 to match PHYLIP neighbor convention).
  */
 export function toNewick(tree: PhyloTree, decimals = 5): string {
+  const nodeById = new Map<number, PhyloNode>();
+  for (const node of tree.nodes) {
+    nodeById.set(node.id, node);
+  }
+
   const serialize = (nodeId: number, isRoot: boolean): string => {
-    const node = tree.nodes[nodeId];
+    const node = nodeById.get(nodeId);
     if (!node) throw new Error(`Missing node id ${nodeId} during Newick serialization.`);
 
     if (node.children.length === 0) {

@@ -201,7 +201,17 @@ export function createPhyloPipelineMachine(actors: PipelineActors) {
       },
       saturated: {
         on: {
-          RUN_MATRIX: { target: 'computing' },
+          RUN_MATRIX: {
+            target: 'computing',
+            actions: assign({
+              matrix: ({ event }) => event.matrix,
+              methods: ({ event, context }) => event.methods ?? context.methods,
+              negativeBranchMode: ({ event, context }) =>
+                event.negativeBranchMode ?? context.negativeBranchMode,
+              error: () => null,
+              saturatedPairs: () => [],
+            }),
+          },
           RESET: {
             target: 'idle',
             actions: assign({
@@ -213,7 +223,17 @@ export function createPhyloPipelineMachine(actors: PipelineActors) {
       },
       error: {
         on: {
-          RUN_MATRIX: { target: 'computing' },
+          RUN_MATRIX: {
+            target: 'computing',
+            actions: assign({
+              matrix: ({ event }) => event.matrix,
+              methods: ({ event, context }) => event.methods ?? context.methods,
+              negativeBranchMode: ({ event, context }) =>
+                event.negativeBranchMode ?? context.negativeBranchMode,
+              error: () => null,
+              saturatedPairs: () => [],
+            }),
+          },
           RESET: {
             target: 'idle',
             actions: assign({ error: () => null }),

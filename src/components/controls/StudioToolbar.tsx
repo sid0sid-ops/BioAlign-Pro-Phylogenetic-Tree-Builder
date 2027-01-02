@@ -27,10 +27,11 @@ import type {
   ClusteringMethod,
   NegativeBranchMode,
 } from '../../core/phylo/types.ts';
+import type { TreeLayoutMode } from '../../core/phylo/layout/treeLayout.ts';
 import { GOLDEN_DATASETS } from '../../data/goldenDatasets.ts';
 import { cn } from '@/lib/utils';
 
-export type ControlLayoutMode = 'rectangular' | 'cladogram' | 'radial' | 'unrooted';
+export type ControlLayoutMode = TreeLayoutMode;
 export type StudioTab = 'tree' | 'matrix' | 'audit';
 
 export interface StudioToolbarProps {

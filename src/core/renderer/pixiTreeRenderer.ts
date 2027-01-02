@@ -1,6 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import type { PhyloNode, PhyloTree } from '../phylo/types.ts';
-import type { TreeLayout } from '../phylo/layout/treeLayout.ts';
+import type { TreeLayout, TreeLayoutMode } from '../phylo/layout/treeLayout.ts';
 import { chooseScaleBarLength } from './svgExporter.ts';
 import type { TreeThemePalette } from './treeTheme.ts';
 
@@ -31,10 +31,6 @@ const MAX_STATIC_DOTS = 2500;
 const NEGATIVE_DASH_LEN = 6;
 const NEGATIVE_GAP_LEN = 4;
 
-type LayoutWithCollapsedCounts = TreeLayout & {
-  collapsedCounts?: Record<number, number>;
-};
-
 function clearContainer(container: Container): void {
   const children = container.removeChildren();
   for (const child of children) {
@@ -42,7 +38,7 @@ function clearContainer(container: Container): void {
   }
 }
 
-function isStraightEdgeMode(mode: string): boolean {
+function isStraightEdgeMode(mode: TreeLayoutMode): boolean {
   return mode === 'radial' || mode === 'unrooted';
 }
 
@@ -184,13 +180,11 @@ export function renderTreeScene(params: RenderTreeSceneParams): void {
     selectedNodeId,
   } = params;
 
-  const effectiveCollapsed =
-    params.collapsedCounts ?? (layout as LayoutWithCollapsedCounts).collapsedCounts;
+  const effectiveCollapsed = params.collapsedCounts ?? layout.collapsedCounts;
 
   clearContainer(container);
 
-  const { x, y } = layout;
-  const mode: string = layout.mode;
+  const { x, y, mode } = layout;
   const straightEdges = isStraightEdgeMode(mode);
   const centerX = layout.width / 2;
   const centerY = layout.height / 2;

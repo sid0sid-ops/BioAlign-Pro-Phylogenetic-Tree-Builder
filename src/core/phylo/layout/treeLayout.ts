@@ -2,14 +2,16 @@ import { hierarchy, cluster } from 'd3-hierarchy';
 import { scaleLinear } from 'd3-scale';
 import Flatbush from 'flatbush';
 import type { PhyloNode, PhyloTree } from '../types.ts';
+import { computeUnrootedEqualDaylightLayout } from './unrootedLayout.ts';
 
-export type TreeLayoutMode = 'rectangular' | 'cladogram' | 'radial';
+export type TreeLayoutMode = 'rectangular' | 'cladogram' | 'radial' | 'unrooted';
 
 export interface TreeLayoutOptions {
   mode: TreeLayoutMode;
   width: number;
   height: number;
   padding?: number;
+  collapsedCounts?: Record<number, number>;
 }
 
 export interface TreeLayout {
@@ -29,6 +31,8 @@ export interface TreeLayout {
   spatialIndex: Flatbush;
   /** Maps Flatbush item index -> PhyloNode.id. */
   indexToNodeId: Int32Array;
+  /** Optional descendant leaf counts for collapsed clade tips (keyed by node.id). */
+  collapsedCounts?: Record<number, number>;
 }
 
 interface HierarchyDatum {
@@ -36,11 +40,14 @@ interface HierarchyDatum {
   children: HierarchyDatum[];
 }
 
-function buildHierarchyDatum(tree: PhyloTree, nodeId: number): HierarchyDatum {
-  const node = tree.nodes[nodeId]!;
+function buildHierarchyDatum(
+  nodeById: Map<number, PhyloNode>,
+  nodeId: number,
+): HierarchyDatum {
+  const node = nodeById.get(nodeId)!;
   return {
     node,
-    children: node.children.map((cid) => buildHierarchyDatum(tree, cid)),
+    children: node.children.map((cid) => buildHierarchyDatum(nodeById, cid)),
   };
 }
 
@@ -51,15 +58,29 @@ function buildHierarchyDatum(tree: PhyloTree, nodeId: number): HierarchyDatum {
  * so scale bars and node positions match identically.
  */
 export function computeTreeLayout(tree: PhyloTree, options: TreeLayoutOptions): TreeLayout {
-  const { mode, width, height, padding = 48 } = options;
-  const n = tree.nodes.length;
-  const x = new Float64Array(n);
-  const y = new Float64Array(n);
+  const { mode, width, height, padding = 48, collapsedCounts } = options;
 
-  const root = hierarchy<HierarchyDatum>(buildHierarchyDatum(tree, tree.rootId));
+  if (mode === 'unrooted') {
+    const unrooted = computeUnrootedEqualDaylightLayout(tree, width, height, padding);
+    return collapsedCounts !== undefined ? { ...unrooted, collapsedCounts } : unrooted;
+  }
+
+  const n = tree.nodes.length;
+  const nodeById = new Map<number, PhyloNode>();
+  let maxNodeId = 0;
+  for (const node of tree.nodes) {
+    nodeById.set(node.id, node);
+    if (node.id > maxNodeId) maxNodeId = node.id;
+  }
+
+  const arrayLen = n > 0 ? maxNodeId + 1 : 0;
+  const x = new Float64Array(arrayLen);
+  const y = new Float64Array(arrayLen);
+
+  const root = hierarchy<HierarchyDatum>(buildHierarchyDatum(nodeById, tree.rootId));
 
   // Compute cumulative branch-length depth from root in Float64
-  const depthMap = new Float64Array(n);
+  const depthMap = new Float64Array(arrayLen);
   let maxDepth = 0;
   root.eachBefore((d) => {
     const node = d.data.node;
@@ -126,7 +147,7 @@ export function computeTreeLayout(tree: PhyloTree, options: TreeLayoutOptions): 
   }
   spatialIndex.finish();
 
-  return {
+  const result: TreeLayout = {
     mode,
     width,
     height,
@@ -138,6 +159,10 @@ export function computeTreeLayout(tree: PhyloTree, options: TreeLayoutOptions): 
     spatialIndex,
     indexToNodeId,
   };
+  if (collapsedCounts !== undefined) {
+    result.collapsedCounts = collapsedCounts;
+  }
+  return result;
 }
 
 /**

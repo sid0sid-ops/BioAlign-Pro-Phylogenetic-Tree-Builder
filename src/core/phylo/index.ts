@@ -7,4 +7,6 @@ export * from './distances/fracminhash.ts';
 export * from './clustering/upgma.ts';
 export * from './clustering/nj.ts';
 export * from './metrics/audit.ts';
+export * from './ops/treeOps.ts';
+export * from './layout/unrootedLayout.ts';
 export * from './layout/treeLayout.ts';

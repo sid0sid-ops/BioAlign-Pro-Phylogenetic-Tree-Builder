@@ -507,10 +507,25 @@ export function usePhyloPipeline(options: UsePhyloPipelineOptions) {
 
   const rerootAtNode = useCallback(
     (nodeId: number, splitFraction = 0.5) => {
-      usePhyloUIStore.getState().setRootOutgroupId(nodeId, splitFraction);
+      const store = usePhyloUIStore.getState();
+      const currentBase = customTree ?? actorRef.current?.getSnapshot().context.trees[store.activeMethod] ?? null;
+      if (!currentBase) {
+        pushToast('warning', 'No tree loaded to reroot.');
+        return;
+      }
+      if (nodeId === currentBase.rootId) {
+        store.resetRoot();
+        pushToast('info', 'Restored original algorithm root.');
+        return;
+      }
+      if (!currentBase.nodes.some((n) => n.id === nodeId)) {
+        pushToast('warning', 'Selected node cannot be used as an outgroup on the current base tree.');
+        return;
+      }
+      store.setRootOutgroupId(nodeId, splitFraction);
       pushToast('info', 'Tree rerooted on selected outgroup (bipartition supports preserved).');
     },
-    [pushToast],
+    [customTree, pushToast],
   );
 
   const midpointReroot = useCallback(() => {

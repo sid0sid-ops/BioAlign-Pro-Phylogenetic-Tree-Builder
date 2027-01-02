@@ -295,6 +295,28 @@ describe('Tree operations (rerooting, midpoint, ladderize, collapse)', () => {
     assertDistancesPreserved(rooted, mpRooted, 1e-10);
   });
 
+  it('keeps root-side support visible on an internal node after degree-2 suppression', () => {
+    const tree = parseNewick(
+      '(Out:0.2,((A:0.1,B:0.1)88:0.15,(C:0.1,D:0.1)77:0.12)95:0.1);',
+    );
+    const out = tree.nodes.find((n) => n.name === 'Out')!;
+    const a = tree.nodes.find((n) => n.name === 'A')!;
+
+    for (const target of [out, a]) {
+      const rerooted = rerootAtOutgroup(tree, target.id, 0.5);
+      const internalSupports = rerooted.nodes
+        .filter((n) => n.children.length > 0 && n.support !== undefined)
+        .map((n) => n.support!)
+        .sort((x, y) => x - y);
+      const leafSupports = rerooted.nodes.filter(
+        (n) => n.children.length === 0 && n.support !== undefined,
+      );
+      expect(internalSupports).toEqual([77, 88, 95]);
+      expect(leafSupports).toHaveLength(0);
+      assertDistancesPreserved(tree, rerooted, 1e-10);
+    }
+  });
+
   it('preserves rawLength values accurately across rerooting on clamped/KF trees', () => {
     const kf = buildNJ(GREAT_APE_5_PRIMATE, 'kuhner-felsenstein');
     const gibbon = kf.nodes.find((n) => n.name === 'Gibbon')!;

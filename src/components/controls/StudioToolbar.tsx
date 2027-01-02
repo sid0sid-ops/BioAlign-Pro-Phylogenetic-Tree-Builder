@@ -191,7 +191,7 @@ export function StudioToolbar({
   return (
     <header
       className={cn(
-        'w-full border-b border-border bg-card/95 text-card-foreground backdrop-blur supports-[backdrop-filter]:bg-card/85',
+        'relative z-30 w-full border-b border-border bg-card/95 text-card-foreground backdrop-blur supports-[backdrop-filter]:bg-card/85',
         className,
       )}
     >

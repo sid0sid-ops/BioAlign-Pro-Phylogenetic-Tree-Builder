@@ -172,6 +172,47 @@ const GROUP_CLASS = cn(
   '[&_[cmdk-group-heading]]:text-muted-foreground',
 );
 
+/**
+ * Exact/prefix/substring-prioritized filter preventing non-contiguous fuzzy
+ * false positives (e.g. "unrooted" matching "four-taxon-rate-het").
+ */
+function commandFilter(value: string, search: string, keywords?: string[]): number {
+  const query = search.trim().toLowerCase();
+  if (!query) return 1;
+
+  const normalizedValue = value.toLowerCase();
+  const normalizedKeywords = (keywords ?? []).map((k) => k.toLowerCase());
+  const words = normalizedValue.split(/[\s\-_/]+/).filter(Boolean);
+  const tokens = query.split(/\s+/).filter(Boolean);
+
+  let totalScore = 0;
+  for (const token of tokens) {
+    let tokenScore = 0;
+    if (normalizedValue === token || normalizedKeywords.includes(token)) {
+      tokenScore = 1;
+    } else if (
+      words.some((w) => w === token) ||
+      normalizedKeywords.some((k) => k.startsWith(token))
+    ) {
+      tokenScore = 0.95;
+    } else if (
+      normalizedValue.startsWith(token) ||
+      words.some((w) => w.startsWith(token))
+    ) {
+      tokenScore = 0.9;
+    } else if (normalizedValue.includes(token)) {
+      tokenScore = 0.78;
+    } else if (normalizedKeywords.some((k) => k.includes(token))) {
+      tokenScore = 0.65;
+    } else {
+      return 0;
+    }
+    totalScore += tokenScore;
+  }
+
+  return totalScore / tokens.length;
+}
+
 export function CommandPalette({
   open,
   onOpenChange,
@@ -236,6 +277,7 @@ export function CommandPalette({
       open={open}
       onOpenChange={onOpenChange}
       label="BioAlign Pro Command Palette"
+      filter={commandFilter}
       loop
       overlayClassName="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px]"
       contentClassName={cn(

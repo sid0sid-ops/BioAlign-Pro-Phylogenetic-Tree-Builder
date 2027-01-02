@@ -286,18 +286,21 @@ export function rerootAtOutgroup(
   }
 
   adj.set(newRootId, []);
-  // Attach split support strictly to the outgroup side (once) so the canonical
-  // bipartition keeps its exact original support with zero duplicate labels.
+  // Attach split support once at the new root, preferring an internal endpoint
+  // when one child is a leaf so degree-2 root suppression never hides support on a tip.
+  const outIsLeaf = (nodeMap.get(outgroupNodeId)?.children.length ?? 0) === 0;
+  const otherIsLeaf = (nodeMap.get(otherSideId)?.children.length ?? 0) === 0;
+  const supportOnOther = outIsLeaf && !otherIsLeaf;
   addUndirectedEdge(adj, newRootId, outgroupNodeId, {
     length: lenToOutgroup,
     rawLength: rawLenToOutgroup,
-    support: splitSupport,
+    support: supportOnOther ? undefined : splitSupport,
     split: canonicalSplits.get(outgroupNodeId),
   });
   addUndirectedEdge(adj, newRootId, otherSideId, {
     length: lenToOther,
     rawLength: rawLenToOther,
-    support: undefined,
+    support: supportOnOther ? splitSupport : undefined,
     split: canonicalSplits.get(outgroupNodeId),
   });
 
@@ -324,6 +327,7 @@ export function rerootAtOutgroup(
     rawLength: 0,
   });
 
+  const strandedLeafSupports: Array<{ parentId: number; support: number }> = [];
   const stack: Array<{ id: number; parent: number | null }> = [{ id: newRootId, parent: null }];
   while (stack.length > 0) {
     const { id, parent } = stack.pop()!;
@@ -337,9 +341,29 @@ export function rerootAtOutgroup(
       child.length = edge.length;
       child.rawLength = edge.rawLength;
       if (edge.support !== undefined) {
-        child.support = edge.support;
+        const origIsLeaf = (nodeMap.get(edge.to)?.children.length ?? 0) === 0;
+        if (suppressOldRoot && origIsLeaf && id !== newRootId) {
+          strandedLeafSupports.push({ parentId: id, support: edge.support });
+        } else {
+          child.support = edge.support;
+        }
       }
       stack.push({ id: edge.to, parent: id });
+    }
+  }
+
+  // Re-attach any degree-2 merged support that oriented onto a leaf to the nearest
+  // free non-root internal ancestor so Newick/Pixi/SVG never drop it silently.
+  for (const { parentId, support } of strandedLeafSupports) {
+    let cursor: number | null = parentId;
+    while (cursor !== null && cursor !== newRootId) {
+      const candidate = newNodeMap.get(cursor);
+      if (!candidate) break;
+      if (candidate.support === undefined) {
+        candidate.support = support;
+        break;
+      }
+      cursor = candidate.parent;
     }
   }
 

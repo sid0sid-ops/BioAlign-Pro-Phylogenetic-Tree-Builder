@@ -101,13 +101,30 @@ export function exportTreeToSvg(
       : '';
 
     if (isStraightLayout) {
+      const dist = Math.hypot(cx - px, cy - py);
       lines.push(
         `    <line x1="${px.toFixed(2)}" y1="${py.toFixed(2)}" x2="${cx.toFixed(2)}" y2="${cy.toFixed(2)}"${negAttrs} />`,
       );
+      if (isNegative && dist < 2) {
+        lines.push(
+          `    <line x1="${(cx - 10).toFixed(2)}" y1="${cy.toFixed(2)}" x2="${cx.toFixed(2)}" y2="${cy.toFixed(2)}" stroke="${palette.negativeBranch}" stroke-dasharray="3 2" data-negative="true" data-negative-stub="true" />`,
+        );
+        lines.push(
+          `    <circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="4.5" fill="none" stroke="${palette.negativeBranch}" stroke-width="1.6" data-negative-marker="true" />`,
+        );
+      }
     } else {
       // Orthogonal rectangular phylogram/cladogram connector
       const d = `M ${px.toFixed(2)} ${py.toFixed(2)} L ${px.toFixed(2)} ${cy.toFixed(2)} L ${cx.toFixed(2)} ${cy.toFixed(2)}`;
       lines.push(`    <path d="${d}"${negAttrs} />`);
+      if (isNegative && Math.abs(cx - px) < 2) {
+        lines.push(
+          `    <line x1="${(cx - 10).toFixed(2)}" y1="${cy.toFixed(2)}" x2="${cx.toFixed(2)}" y2="${cy.toFixed(2)}" stroke="${palette.negativeBranch}" stroke-dasharray="3 2" data-negative="true" data-negative-stub="true" />`,
+        );
+        lines.push(
+          `    <circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="4.5" fill="none" stroke="${palette.negativeBranch}" stroke-width="1.6" data-negative-marker="true" />`,
+        );
+      }
     }
   }
   lines.push(`  </g>`);

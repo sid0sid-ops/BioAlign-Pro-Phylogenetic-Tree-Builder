@@ -229,7 +229,14 @@ export function renderTreeScene(params: RenderTreeSceneParams): void {
 
     if (straightEdges) {
       if (isNegative) {
-        drawDashedSegment(negativeEdges, px, py, cx, cy);
+        const dist = Math.hypot(cx - px, cy - py);
+        if (dist < 2) {
+          // Near-zero clamped layout edge: draw a visible dashed stub + ring without distorting coordinates.
+          drawDashedSegment(negativeEdges, cx - 10, cy, cx, cy, 3, 2);
+          negativeEdges.circle(cx, cy, 4.5);
+        } else {
+          drawDashedSegment(negativeEdges, px, py, cx, cy);
+        }
       } else {
         normalEdges.moveTo(px, py);
         normalEdges.lineTo(cx, cy);
@@ -246,7 +253,13 @@ export function renderTreeScene(params: RenderTreeSceneParams): void {
       normalEdges.moveTo(px, py);
       normalEdges.lineTo(px, cy);
       if (isNegative) {
-        drawDashedSegment(negativeEdges, px, cy, cx, cy);
+        if (Math.abs(cx - px) < 2) {
+          // Near-zero clamped layout edge: draw a visible dashed stub + ring without distorting coordinates.
+          drawDashedSegment(negativeEdges, cx - 10, cy, cx, cy, 3, 2);
+          negativeEdges.circle(cx, cy, 4.5);
+        } else {
+          drawDashedSegment(negativeEdges, px, cy, cx, cy);
+        }
       } else {
         normalEdges.moveTo(px, cy);
         normalEdges.lineTo(cx, cy);

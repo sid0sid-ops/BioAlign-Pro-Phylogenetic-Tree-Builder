@@ -102,7 +102,7 @@ export function PrecisionAuditorDrawer({
     <aside
       aria-label="Precision Auditor"
       className={cn(
-        'flex flex-col gap-3 rounded-lg border border-border bg-background p-4 text-foreground',
+        '@container flex flex-col gap-3 rounded-lg border border-border bg-background p-4 text-foreground',
         className,
       )}
     >
@@ -228,8 +228,8 @@ export function PrecisionAuditorDrawer({
         </Card>
       ) : (
         <div className="flex flex-col gap-3">
-          {/* Grid for checks 1–3 */}
-          <div className="grid gap-3 md:grid-cols-3">
+          {/* Grid for checks 1–3 (stacks cleanly inside narrow Tree-tab drawer) */}
+          <div className="grid grid-cols-1 gap-3 @2xl:grid-cols-3">
             {/* Check 1: 4-Point Additivity */}
             <Card>
               <CardHeader>

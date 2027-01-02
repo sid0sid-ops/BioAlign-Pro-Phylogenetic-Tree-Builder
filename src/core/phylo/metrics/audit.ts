@@ -97,9 +97,10 @@ export function extractCanonicalSplits(
   }
   const fullMask = (1n << BigInt(n)) - 1n;
   const splits = new Map<bigint, number>();
+  const nodeById = new Map(tree.nodes.map((node) => [node.id, node]));
 
   const dfs = (nodeId: number): bigint => {
-    const node = tree.nodes[nodeId]!;
+    const node = nodeById.get(nodeId)!;
     if (node.children.length === 0) {
       const idx = node.name !== undefined ? taxonIndex.get(node.name) : undefined;
       return idx !== undefined ? 1n << BigInt(idx) : 0n;
@@ -108,7 +109,7 @@ export function extractCanonicalSplits(
     let mask = 0n;
     for (const cid of node.children) {
       const childMask = dfs(cid);
-      const childNode = tree.nodes[cid]!;
+      const childNode = nodeById.get(cid)!;
       // Record non-trivial internal edges (at least 2 taxa on each side)
       const compMask = fullMask ^ childMask;
       const isTrivial =
